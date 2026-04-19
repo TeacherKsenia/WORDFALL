@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>WORDFALL: IRREGULAR ARCADE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0a0520;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+            color: #e8e8ff;
+        }
+
+        #game-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: radial-gradient(circle at 20% 30%, #1f0c38, #0a0520);
+            color: #e8e8ff;
+        }
+
+        #main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            color: #e8e8ff;
+        }
+
+        #canvas-wrapper {
+            flex: 1;
+            position: relative;
+            background-image: 
+                linear-gradient(rgba(45, 27, 78, 0.4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(45, 27, 78, 0.4) 1px, transparent 1px);
+            background-size: 32px 32px;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 5, 32, 0.5);
+        }
+
+        #input-area {
+            height: 85px;
+            background: #070018;
+            border-top: 4px solid #ff0099;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-shrink: 0;
+            box-shadow: 0 -5px 20px rgba(255, 0, 153, 0.4);
+            z-index: 15;
+        }
+
+        .input-label {
+            font-size: 14px;
+            color: #ff66cc;
+            text-shadow: 0 0 5px #ff0099;
+            letter-spacing: 2px;
+        }
+
+        #current-input {
+            font-size: 28px;
+            font-weight: bold;
+            color: #00f3ff;
+            background: #12101c;
+            padding: 12px 24px;
+            min-width: 280px;
+            text-align: center;
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 3px;
+            border: 3px solid;
+            border-color: #00f3ff #aa00cc #aa00cc #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.5);
+            border-radius: 8px;
+        }
+
+        .cursor-blink {
+            font-size: 32px;
+            color: #ff0099;
+            animation: blinkStep 0.9s step-end infinite;
+            font-weight: bold;
+            margin-left: 6px;
+        }
+
+        @keyframes blinkStep {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        #sidebar {
+            width: 280px;
+            background: #0c0520e6;
+            backdrop-filter: blur(4px);
+            border-left: 4px solid #00f3ff;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 12px;
+            gap: 10px;
+            overflow-y: visible;
+            flex-shrink: 0;
+            box-shadow: -8px 0 20px rgba(0,0,0,0.6);
+            color: #e8e8ff;
+        }
+
+        #sidebar::-webkit-scrollbar {
+            width: 4px;
+            background: #2d1b4e;
+        }
+
+        .stat-box {
+            background: #030018cc;
+            border: 2px solid #00f3ff;
+            padding: 12px 8px;
+            text-align: center;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(0,243,255,0.3);
+            color: #e8e8ff;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #ccc;
+            margin-bottom: 10px;
+        }
+
+        #score-display {
+            font-size: 32px;
+            color: #00f3ff;
+            text-shadow: 0 0 10px cyan;
+        }
+
+        /* ✅ ИЗМЕНЕНИЕ 1: Level в одну строку, 28px, ярко-розовый */
+        .level-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        #level-display {
+            font-size: 28px;
+            color: #ff33cc;
+            line-height: 1;
+            text-shadow: 0 0 12px #ff0099;
+        }
+
+        .level-total {
+            font-size: 28px;
+            color: #ff33cc;
+            line-height: 1;
+            text-shadow: 0 0 12px #ff0099;
+            letter-spacing: 1px;
+        }
+
+        #lives-display {
+            font-size: 28px;
+            letter-spacing: 8px;
+            color: #ff5e7e;
+            text-shadow: 0 0 8px red;
+        }
+
+        .badges-box {
+            background: #030018cc;
+            border: 2px solid #ff0099;
+            border-radius: 16px;
+            padding: 14px 8px;
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .badges-title {
+            font-size: 12px;
+            text-align: center;
+            border-bottom: 2px solid #ff3399;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            color: #e8e8ff;
+        }
+
+        #achievements-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            justify-items: center;
+            align-content: center;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .badge-slot {
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 48px;
+            background: #1e1735;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            opacity: 0.3;
+            filter: grayscale(1);
+            transition: all 0.2s;
+            border: 1px solid #444;
+            transform: scale(0.95);
+            color: #fff;
+        }
+
+        .badge-slot.unlocked {
+            opacity: 1;
+            filter: grayscale(0);
+            background: #3a1f6e;
+            border-color: #ff66cc;
+            box-shadow: 0 0 12px #ff44aa;
+            transform: scale(1);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0f0522ee;
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            text-align: center;
+            color: #e8e8ff;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .pixel-btn {
+            background: #ff0099;
+            border: none;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 18px;
+            padding: 16px 32px;
+            margin-top: 25px;
+            color: white;
+            border-bottom: 5px solid #880066;
+            border-right: 3px solid #b30077;
+            cursor: pointer;
+            transition: 0.07s linear;
+            box-shadow: 0 6px 0 #330033;
+        }
+
+        .pixel-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #330033;
+        }
+
+        h1 {
+            font-size: 44px;
+            text-shadow: 4px 4px 0 #00aacc;
+            margin-bottom: 20px;
+            color: #e8e8ff;
+        }
+
+        .level-badge-display {
+            font-size: 85px;
+            filter: drop-shadow(0 0 15px gold);
+            margin: 20px;
+        }
+
+        .damage-flash {
+            animation: screenFlash 0.2s ease-out;
+        }
+
+        @keyframes screenFlash {
+            0% { background-color: rgba(255, 30, 30, 0.5); }
+            100% { background-color: transparent; }
+        }
+
+        @media (max-width: 900px) {
+            #sidebar {
+                width: 240px;
+                padding: 12px 8px;
+            }
+            #current-input {
+                font-size: 20px;
+                min-width: 220px;
+                padding: 8px 16px;
+            }
+            .badge-slot {
+                font-size: 20px;
+            }
+            .stat-label {
+                font-size: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="main-area">
+        <div id="canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+        </div>
+        
+        <div id="input-area">
+            <span class="input-label">▶ PAST FORM:</span>
+            <div id="current-input"></div>
+            <span class="cursor-blink">_</span>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div class="stat-box">
+            <div class="stat-label">🏆 SCORE</div>
+            <div id="score-display">0</div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">⚡ LEVEL</div>
+            <!-- ✅ ИЗМЕНЕНИЕ 1: Level в одну строку -->
+            <div class="level-row">
+                <span id="level-display">1</span>
+                <span class="level-total">/10</span>
+            </div>
+        </div>
+
+        <div class="stat-box">
+            <div class="stat-label">💖 LIVES</div>
+            <div id="lives-display">❤❤❤</div>
+        </div>
+
+        <div class="badges-box">
+            <div class="badges-title">🏅 VERB BADGES</div>
+            <div id="achievements-container"></div>
+            <div style="font-size: 8px; margin-top: 10px; text-align: center; color: #d0d0ff;">complete level → badge</div>
+        </div>
+    </div>
+
+    <!-- UI Screens -->
+    <div id="start-screen" class="overlay">
+        <h1>⚡ WORDFALL ⚡<br><span style="font-size: 18px; color: #e8e8ff;">IRREGULAR CHALLENGE</span></h1>
+        <!-- ✅ ИЗМЕНЕНИЕ 3: Пиксельные иконки вместо 📖 ⌨️ -->
+        <div style="font-size: 64px; margin: 20px; letter-spacing: 20px;">👾 🎯 💥</div>
+        <!-- ✅ ИЗМЕНЕНИЕ 2: Блок правил крупнее -->
+        <p style="max-width: 600px; font-size: 16px; line-height: 2; color: #e8e8ff; margin: 20px 0;">
+            TYPE the <strong style="color:#ff99ff; font-size: 18px;">PAST SIMPLE</strong> form of the falling verb!<br>
+            ➕ +10 pts per word <span style="color: #00f3ff;">(× level bonus)</span><br>
+            ❤️ 3 lives — <span style="color: #ff5e7e;">if a word hits ground, you lose one!</span><br>
+            🎖️ Clear 10 words per level, earn badges, survive 10 stages.
+        </p>
+        <button class="pixel-btn" id="startBtn">▶ START GAME</button>
+    </div>
+
+    <div id="level-up-screen" class="overlay hidden">
+        <h2 style="color: #ff44ee;">✨ LEVEL UP! ✨</h2>
+        <div class="level-badge-display" id="level-badge-icon">🏅</div>
+        <p style="color: cyan;">+ BADGE UNLOCKED +</p>
+        <p style="color: #e8e8ff;">Next round — faster? no, just tougher verbs!</p>
+        <button class="pixel-btn" id="nextLevelBtn">➡️ CONTINUE</button>
+    </div>
+
+    <div id="game-over-screen" class="overlay hidden">
+        <h1 style="color: #ff5577;">GAME OVER</h1>
+        <div style="font-size: 68px;">💀</div>
+        <p id="final-score" style="font-size: 18px; color: cyan;">SCORE: 0</p>
+        <button class="pixel-btn" id="retryBtn">🔄 TRY AGAIN</button>
+    </div>
+
+    <div id="victory-screen" class="overlay hidden">
+        <h1 style="color: gold; text-shadow: 0 0 15px orange;">✨ VICTORY! ✨</h1>
+        <div style="font-size: 80px;">👑🏆</div>
+        <p style="color: #e8e8ff;">You mastered all irregular verbs!</p>
+        <p id="victory-score" style="font-size: 18px; color: #ffff88;">FINAL SCORE: 0</p>
+        <button class="pixel-btn" id="victoryRetryBtn">🎮 PLAY AGAIN</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const TOTAL_LEVELS = 10;
+        const WORDS_PER_LEVEL = 10;
+        const FALL_SPEED = 0.80;
+        const SPAWN_DELAY_MS = 2000;
+        const MAX_ON_SCREEN = 5;
+        
+        const VERB_LOOKUP = {
+            "be": "was/were", "have": "had", "do": "did", "say": "said", "go": "went", "get": "got", "make": "made", "know": "knew", "think": "thought", "take": "took",
+            "see": "saw", "come": "came", "give": "gave", "find": "found", "tell": "told", "become": "became", "leave": "left", "feel": "felt", "bring": "brought", "begin": "began",
+            "keep": "kept", "hold": "held", "write": "wrote", "stand": "stood", "hear": "heard", "let": "let", "mean": "meant", "put": "put", "read": "read", "run": "ran",
+            "sit": "sat", "pay": "paid", "sell": "sold", "send": "sent", "spend": "spent", "build": "built", "lose": "lost", "buy": "bought", "teach": "taught", "catch": "caught",
+            "eat": "ate", "drink": "drank", "sleep": "slept", "speak": "spoke", "wake": "woke", "choose": "chose", "draw": "drew", "drive": "drove", "fall": "fell", "fly": "flew",
+            "forget": "forgot", "forgive": "forgave", "freeze": "froze", "grow": "grew", "hide": "hid", "ride": "rode", "ring": "rang", "rise": "rose", "shake": "shook", "shine": "shone",
+            "shoot": "shot", "show": "showed", "shut": "shut", "sing": "sang", "sink": "sank", "slide": "slid", "smell": "smelt", "break": "broke", "steal": "stole", "stick": "stuck",
+            "strike": "struck", "swear": "swore", "sweep": "swept", "swim": "swam", "swing": "swung", "throw": "threw", "understand": "understood", "wear": "wore", "win": "won", "wound": "wound",
+            "bite": "bit", "bleed": "bled", "blow": "blew", "breed": "bred", "broadcast": "broadcast", "burn": "burnt", "burst": "burst", "cast": "cast", "cost": "cost", "cut": "cut",
+            "dig": "dug", "feed": "fed", "fight": "fought", "fit": "fit", "flee": "fled", "fling": "flung", "forbid": "forbade", "forecast": "forecast", "grind": "ground", "hang": "hung"
+        };
+
+        const LEVEL_VERBS = [
+            ["be", "have", "do", "say", "go", "get", "make", "know", "think", "take"],
+            ["see", "come", "give", "find", "tell", "become", "leave", "feel", "bring", "begin"],
+            ["keep", "hold", "write", "stand", "hear", "let", "mean", "put", "read", "run"],
+            ["sit", "pay", "sell", "send", "spend", "build", "lose", "buy", "teach", "catch"],
+            ["eat", "drink", "sleep", "speak", "wake", "choose", "draw", "drive", "fall", "fly"],
+            ["forget", "forgive", "freeze", "grow", "hide", "ride", "ring", "rise", "shake", "shine"],
+            ["shoot", "show", "shut", "sing", "sink", "slide", "smell", "break", "steal", "stick"],
+            ["strike", "swear", "sweep", "swim", "swing", "throw", "understand", "wear", "win", "wound"],
+            ["bite", "bleed", "blow", "breed", "broadcast", "burn", "burst", "cast", "cost", "cut"],
+            ["dig", "feed", "fight", "fit", "flee", "fling", "forbid", "forecast", "grind", "hang"]
+        ];
+
+        const BADGE_EMOJIS = ["🛡️", "⚔️", "🏹", "🔮", "💎", "📜", "🧪", "🗝️", "🚀", "👑"];
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('score-display');
+        const levelSpan = document.getElementById('level-display');
+        const livesSpan = document.getElementById('lives-display');
+        const inputDiv = document.getElementById('current-input');
+        
+        let gameActive = false;
+        let currentLevel = 1;
+        let totalScore = 0;
+        let lives = 3;
+        let clearedInLevel = 0;
+        let activeWords = [];
+        let currentInput = "";
+        let lastSpawnTimestamp = 0;
+        let animFrame = null;
+        let levelVerbQueue = [];
+        let particles = [];
+        
+        function resizeCanvasToWrapper() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+            const rect = wrapper.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        
+        window.addEventListener('resize', () => {
+            resizeCanvasToWrapper();
+        });
+        
+        function refreshUI() {
+            scoreSpan.innerText = totalScore;
+            levelSpan.innerText = currentLevel;
+            let hearts = "";
+            for(let i=0; i<lives; i++) hearts += "❤️";
+            for(let i=lives; i<3; i++) hearts += "🖤";
+            livesSpan.innerText = hearts;
+            inputDiv.innerText = currentInput === "" ? "______" : currentInput;
+        }
+        
+        function updateBadge(levelNum) {
+            const slot = document.getElementById(`badge-${levelNum}`);
+            if(slot) slot.classList.add('unlocked');
+        }
+        
+        function initBadges() {
+            const container = document.getElementById('achievements-container');
+            container.innerHTML = "";
+            for(let i=1; i<=TOTAL_LEVELS; i++) {
+                const badgeDiv = document.createElement('div');
+                badgeDiv.className = 'badge-slot';
+                badgeDiv.id = `badge-${i}`;
+                badgeDiv.innerText = BADGE_EMOJIS[i-1];
+                container.appendChild(badgeDiv);
+            }
+        }
+        
+        function loadLevelVerbs() {
+            const verbsArray = LEVEL_VERBS[currentLevel-1];
+            const shuffled = [...verbsArray];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            levelVerbQueue = shuffled.map(base => ({
+                base: base.toUpperCase(),
+                past: VERB_LOOKUP[base] ? VERB_LOOKUP[base].toLowerCase() : base
+            }));
+        }
+        
+        function trySpawnWord(now) {
+            if (!gameActive) return false;
+            if (activeWords.length >= MAX_ON_SCREEN) return false;
+            if (levelVerbQueue.length === 0) {
+                if(clearedInLevel < WORDS_PER_LEVEL) loadLevelVerbs();
+                else return false;
+            }
+            if(levelVerbQueue.length === 0) return false;
+            const next = levelVerbQueue.shift();
+            const safeX = Math.max(40, Math.random() * (canvas.width - 140));
+            activeWords.push({
+                baseText: next.base,
+                pastAnswer: next.past,
+                x: safeX,
+                y: -25
+            });
+            return true;
+        }
+        
+        function evaluateMatch() {
+            if (!gameActive) return false;
+            if (currentInput === "") return false;
+            const lowerInput = currentInput.toLowerCase().trim();
+            let bestIndex = -1;
+            let lowestY = -1;
+            for(let i=0; i<activeWords.length; i++) {
+                if (activeWords[i].pastAnswer === lowerInput || (activeWords[i].pastAnswer.includes('/') && activeWords[i].pastAnswer.split('/').map(x=>x.trim()).includes(lowerInput))) {
+                    if(activeWords[i].y > lowestY) {
+                        lowestY = activeWords[i].y;
+                        bestIndex = i;
+                    }
+                }
+            }
+            if (bestIndex !== -1) {
+                const word = activeWords[bestIndex];
+                activeWords.splice(bestIndex,1);
+                const addPoints = 10 * currentLevel;
+                totalScore += addPoints;
+                clearedInLevel++;
+                particles.push({ x: word.x, y: word.y, life: 28, text: `+${addPoints}`, color: "#8eff99" });
+                playBeep('correct');
+                currentInput = "";
+                refreshUI();
+                if(clearedInLevel >= WORDS_PER_LEVEL) {
+                    completeLevel();
+                }
+                return true;
+            }
+            return false;
+        }
+        
+        function completeLevel() {
+            if (!gameActive) return;
+            gameActive = false;
+            if(animFrame) cancelAnimationFrame(animFrame);
+            updateBadge(currentLevel);
+            playBeep('levelup');
+            const badgeIcon = document.getElementById('level-badge-icon');
+            if(badgeIcon) badgeIcon.innerText = BADGE_EMOJIS[currentLevel-1];
+            document.getElementById('level-up-screen').classList.remove('hidden');
+        }
+        
+        function nextLevelAction() {
+            document.getElementById('level-up-screen').classList.add('hidden');
+            currentLevel++;
+            if (currentLevel > TOTAL_LEVELS) {
+                victoryGame();
+                return;
+            }
+            lives = 3;
+            clearedInLevel = 0;
+            activeWords = [];
+            currentInput = "";
+            particles = [];
+            loadLevelVerbs();
+            refreshUI();
+            gameActive = true;
+            lastSpawnTimestamp = performance.now();
+            startGameLoop();
+        }
+        
+        function victoryGame() {
+            if(animFrame) cancelAnimationFrame(animFrame);
+            gameActive = false;
+            document.getElementById('victory-score').innerText = "FINAL SCORE: " + totalScore;
+            document.getElementById('victory-screen').classList.remove('hidden');
+        }
+        
+        function gameOverSequence() {
+            if(animFrame) cancelAnimationFrame(animFrame);
+            gameActive = false;
+            document.getElementById('final-score').innerText = "SCORE: " + totalScore;
+            document.getElementById('game-over-screen').classList.remove('hidden');
+        }
+        
+        function applyDamage() {
+            if(!gameActive) return;
+            lives--;
+            refreshUI();
+            const wrapperDiv = document.getElementById('canvas-wrapper');
+            wrapperDiv.classList.add('damage-flash');
+            setTimeout(() => wrapperDiv.classList.remove('damage-flash'), 200);
+            playBeep('wrong');
+            if(lives <= 0) {
+                gameOverSequence();
+            }
+        }
+        
+        function updateWorld() {
+            if (!gameActive) return;
+            for(let i=activeWords.length-1; i>=0; i--) {
+                const w = activeWords[i];
+                w.y += FALL_SPEED;
+                if (w.y >= canvas.height - 20) {
+                    activeWords.splice(i,1);
+                    applyDamage();
+                    if(!gameActive) break;
+                }
+            }
+        }
+        
+        function draw() {
+            if (!canvas || !ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = "#3a2a5a";
+            ctx.lineWidth = 0.5;
+            for(let i=0; i<canvas.width; i+=35){
+                ctx.beginPath();
+                ctx.moveTo(i,0);
+                ctx.lineTo(i,canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0,i%canvas.height);
+                ctx.lineTo(canvas.width,i%canvas.height);
+                ctx.stroke();
+            }
+            for(let w of activeWords) {
+                ctx.font = "bold 24px 'Press Start 2P'";
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = "#00ccff";
+                ctx.fillStyle = "#f0f3ff";
+                ctx.fillText(w.baseText, w.x, w.y);
+                ctx.font = "12px 'Press Start 2P'";
+                ctx.fillStyle = "#dd88ff";
+                ctx.fillText("?", w.x + 10, w.y - 12);
+                ctx.shadowBlur = 0;
+            }
+            for(let i=0; i<particles.length; i++) {
+                const p = particles[i];
+                ctx.font = "18px 'Press Start 2P'";
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.min(1, p.life / 25);
+                ctx.fillText(p.text, p.x, p.y - (30 - p.life));
+                p.life -= 2;
+                if(p.life <= 0) particles.splice(i,1);
+            }
+            ctx.globalAlpha = 1;
+        }
+        
+        let audioAllowed = false;
+        let audioCtx = null;
+        
+        // ✅ ИЗМЕНЕНИЕ 2: Звук запуска игры
+        function playStartSound() {
+            if(!audioAllowed) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const now = audioCtx.currentTime;
+                
+                // Арпеджио запуска
+                const melody = [392, 494, 587, 784, 1046];
+                melody.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'square';
+                    osc.frequency.value = f;
+                    gain.gain.setValueAtTime(0.08, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.15);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.15);
+                });
+            } catch(e){}
+        }
+        
+        function playBeep(type) {
+            if(!audioAllowed) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const now = audioCtx.currentTime;
+                if(type === 'correct'){
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'square';
+                    osc.frequency.value = 780;
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now+0.12);
+                    osc.start();
+                    osc.stop(now+0.12);
+                } else if(type === 'wrong'){
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = 220;
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.rampTo(0.01, now+0.25);
+                    osc.start();
+                    osc.stop(now+0.25);
+                } else if(type === 'levelup'){
+                    const melody = [523, 659, 784, 1046];
+                    melody.forEach((f, idx)=>{
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'square';
+                        osc.frequency.value = f;
+                        gain.gain.value = 0.08;
+                        osc.start(now + idx*0.12);
+                        osc.stop(now + idx*0.12 + 0.2);
+                    });
+                }
+            } catch(e){}
+        }
+        
+        let lastFrameTime = 0;
+        function gameLoop(now) {
+            if (!gameActive) return;
+            if (canvas.width <= 0 || canvas.height <= 0) resizeCanvasToWrapper();
+            if (now - lastSpawnTimestamp > SPAWN_DELAY_MS && gameActive) {
+                trySpawnWord(now);
+                lastSpawnTimestamp = now;
+            }
+            updateWorld();
+            draw();
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+        
+        function startGameLoop() {
+            if(animFrame) cancelAnimationFrame(animFrame);
+            lastSpawnTimestamp = performance.now();
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+        
+        function initGame() {
+            currentLevel = 1;
+            totalScore = 0;
+            lives = 3;
+            clearedInLevel = 0;
+            activeWords = [];
+            currentInput = "";
+            particles = [];
+            loadLevelVerbs();
+            refreshUI();
+            for(let i=1;i<=TOTAL_LEVELS;i++){
+                const b = document.getElementById(`badge-${i}`);
+                if(b) b.classList.remove('unlocked');
+            }
+            gameActive = true;
+            resizeCanvasToWrapper();
+            startGameLoop();
+        }
+        
+        function onKeyDown(e) {
+            if (!gameActive) return;
+            const key = e.key;
+            if (key === 'Backspace') {
+                e.preventDefault();
+                currentInput = currentInput.slice(0, -1);
+                refreshUI();
+            } else if (key === 'Enter') {
+                e.preventDefault();
+                evaluateMatch();
+                refreshUI();
+            } else if (key.length === 1 && /[a-zA-Z]/i.test(key)) {
+                e.preventDefault();
+                currentInput += key.toLowerCase();
+                refreshUI();
+                evaluateMatch();
+                refreshUI();
+            }
+        }
+        
+        function startScreenHandler() {
+            document.getElementById('start-screen').classList.add('hidden');
+            audioAllowed = true;
+            // ✅ ИЗМЕНЕНИЕ 2: Воспроизводим звук запуска
+            playStartSound();
+            initGame();
+        }
+        
+        window.addEventListener('load', () => {
+            initBadges();
+            resizeCanvasToWrapper();
+            window.addEventListener('keydown', onKeyDown);
+            document.getElementById('startBtn').addEventListener('click', startScreenHandler);
+            document.getElementById('nextLevelBtn').addEventListener('click', () => nextLevelAction());
+            document.getElementById('retryBtn').addEventListener('click', () => { location.reload(); });
+            document.getElementById('victoryRetryBtn').addEventListener('click', () => { location.reload(); });
+        });
+        
+        window.addEventListener('resize', () => { if(canvas) resizeCanvasToWrapper(); });
+    })();
+</script>
+</body>
+</html>
